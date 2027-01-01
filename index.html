@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paseo en Casa — MVP</title>
+  <style>
+    :root {
+      --bg: #fff8f0;
+      --card: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --indoor: #e0f2fe;
+      --indoor-ink: #0369a1;
+      --outdoor: #dcfce7;
+      --outdoor-ink: #15803d;
+      --warn-bg: #fef3c7;
+      --warn-ink: #92400e;
+      --accent: #0f766e;
+      --accent-ink: #ffffff;
+      --border: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-size: 0.95rem;
+    }
+
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--accent);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      line-height: 1.2;
+    }
+
+    p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .choice-btn {
+      border: 2px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 14px 10px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .choice-btn.active {
+      border-color: var(--accent);
+      background: #f0fdfa;
+      color: var(--accent);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      width: fit-content;
+    }
+
+    .badge.indoor { background: var(--indoor); color: var(--indoor-ink); }
+    .badge.outdoor { background: var(--outdoor); color: var(--outdoor-ink); }
+
+    .location-title {
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .warning {
+      background: var(--warn-bg);
+      color: var(--warn-ink);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+
+    .activity-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      font-size: 1.2rem;
+      line-height: 1.45;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .progress {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      min-height: 64px;
+      border: none;
+      border-radius: 18px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 1.15rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .row-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      min-height: 52px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--card);
+      color: var(--ink);
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hidden { display: none; }
+
+    .summary-stat {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat strong {
+      display: block;
+      font-size: 1.5rem;
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <span id="statusLabel">Listo para salir</span>
+      <span class="timer" id="timerDisplay">00:00</span>
+    </div>
+
+    <!-- Pantalla 1: Configuración -->
+    <section class="card" id="startScreen">
+      <h1>Paseo tranquilo en casa</h1>
+      <p>Modo guiado sin apuro. Sin fuerza ni dos manos. Elige cuántas paradas quieres hacer hoy.</p>
+
+      <div class="mode-grid" id="countOptions">
+        <button class="choice-btn" data-count="4">Corto<br><small>4 paradas</small></button>
+        <button class="choice-btn active" data-count="6">Medio<br><small>6 paradas</small></button>
+        <button class="choice-btn" data-count="8">Largo<br><small>8 paradas</small></button>
+      </div>
+
+      <button class="btn-primary" id="startBtn">Comenzar paseo</button>
+    </section>
+
+    <!-- Pantalla 2: Paseo activo -->
+    <section class="card hidden" id="walkScreen">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <span class="badge indoor" id="areaBadge">Interior</span>
+        <span class="progress" id="progressLabel">Parada 1 de 6</span>
+      </div>
+
+      <div class="location-title" id="locationTitle">Sala</div>
+
+      <div class="warning hidden" id="warningBox"></div>
+
+      <div class="activity-box" id="activityText">Actividad</div>
+
+      <div class="actions">
+        <button class="btn-primary" id="nextBtn">Listo, siguiente parada</button>
+        <div class="row-actions">
+          <button class="btn-secondary" id="swapActivityBtn">Cambiar actividad</button>
+          <button class="btn-secondary" id="finishEarlyBtn">Terminar por hoy</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pantalla 3: Cierre -->
+    <section class="card hidden" id="summaryScreen">
+      <h1>¡Paseo completado!</h1>
+      <p id="summaryMessage">Qué lindo recorrido compartieron hoy.</p>
+
+      <div class="summary-stat">
+        <div class="stat">
+          <strong id="finalStops">0</strong>
+          <span>Paradas</span>
+        </div>
+        <div class="stat">
+          <strong id="finalTime">00:00</strong>
+          <span>Tiempo total</span>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="restartBtn">Hacer otro paseo</button>
+    </section>
+  </div>
+
+  <script>
+    const DATA = {
+      locations: [
+        { id: "cuarto_papas", name: "Cuarto de los papás", area: "indoor" },
+        { id: "cuarto_gabo", name: "Cuarto de Gabo", area: "indoor" },
+        { id: "cuarto_rodri", name: "Cuarto de Rodri", area: "indoor" },
+        { id: "bano_grande", name: "Baño grande", area: "indoor" },
+        { id: "bano_chico", name: "Baño chico", area: "indoor" },
+        { id: "maquina_coser", name: "Máquina de coser nueva", area: "indoor" },
+        { id: "medio_pasillo", name: "Medio pasillo", area: "indoor" },
+        { id: "escritorio", name: "Escritorio", area: "indoor" },
+        { id: "living", name: "Living", area: "indoor" },
+        { id: "comedor", name: "Comedor", area: "indoor" },
+        { id: "cocina", name: "Cocina", area: "indoor" },
+        { id: "lavanderia", name: "Lavandería", area: "outdoor" },
+        { id: "lavarropa", name: "Lavarropa", area: "outdoor" },
+        { id: "quincho", name: "Quincho", area: "outdoor", warning: "Atención: pequeña grada para subir, ve con calma." },
+        { id: "medio_patio", name: "Medio patio", area: "outdoor" },
+        { id: "entrada_comedor", name: "Entrada comedor", area: "outdoor" },
+        { id: "entrada_pasillo", name: "Entrada pasillo", area: "outdoor" }
+      ],
+      activities: [
+        // Observación visual (all)
+        { id: "a01", scope: "all", text: "Busca algo de color azul o celeste y míralo 5 segundos." },
+        { id: "a02", scope: "all", text: "Encuentra algo redondo y di en voz alta para qué sirve." },
+        { id: "a03", scope: "all", text: "¿Cuál es el objeto más alto que ves desde aquí?" },
+        { id: "a04", scope: "all", text: "Ubica algo que brille o refleje luz." },
+        { id: "a05", scope: "all", text: "Mira una esquina del lugar y describe qué hay allí." },
+        { id: "a06", scope: "all", text: "Busca algo de madera y di de qué tono es." },
+        { id: "a07", scope: "all", text: "Encuentra algo rojo, naranja o amarillo." },
+        { id: "a08", scope: "all", text: "Observa el piso: ¿es liso, con dibujo o con textura?" },
+        { id: "a09", scope: "all", text: "Mira hacia arriba: ¿qué ves en el techo o encima?" },
+        { id: "a10", scope: "all", text: "Elige un detalle que normalmente pase desapercibido." },
+
+        // Conteo suave (all)
+        { id: "a11", scope: "all", text: "Cuenta cuántas puertas o marcos ves desde tu posición." },
+        { id: "a12", scope: "all", text: "Cuenta cuántas sillas, bancos o apoyos hay a la vista." },
+        { id: "a13", scope: "all", text: "Cuenta cuántas luces, focos o lámparas alcanzas a ver." },
+        { id: "a14", scope: "all", text: "Cuenta hasta 10 despacio mirando de izquierda a derecha." },
+        { id: "a15", scope: "all", text: "Cuenta cuántas cosas blancas ves en este rincón." },
+
+        // Sonido y respiración (all)
+        { id: "a16", scope: "all", text: "Haz 3 respiraciones lentas y profundas antes de seguir." },
+        { id: "a17", scope: "all", text: "Cierra los ojos 5 segundos y di qué sonido escuchas más lejos." },
+        { id: "a18", scope: "all", text: "¿Hay algún sonido suave cerca? Descríbelo." },
+        { id: "a19", scope: "all", text: "Inhala por la nariz 3 segundos y exhala suavemente." },
+        { id: "a20", scope: "all", text: "Escucha el silencio de este lugar por unos segundos." },
+
+        // Memoria, charla y humor (all)
+        { id: "a21", scope: "all", text: "Di una palabra que resuma cómo se siente este lugar hoy." },
+        { id: "a22", scope: "all", text: "Cuéntanos un recuerdo lindo ligado a esta parte de la casa." },
+        { id: "a23", scope: "all", text: "Si este lugar fuera una película, ¿qué género sería?" },
+        { id: "a24", scope: "all", text: "Nombra una comida rica que te gustaría comer esta semana." },
+        { id: "a25", scope: "all", text: "Dinos algo que te dé gratitud hoy." },
+        { id: "a26", scope: "all", text: "Inventa un apodo gracioso para este rincón." },
+        { id: "a27", scope: "all", text: "¿Qué canción pondrías aquí de fondo?" },
+        { id: "a28", scope: "all", text: "Si tuvieras que cambiar un detalle decorativo, ¿cuál sería?" },
+        { id: "a29", scope: "all", text: "Comparte un consejo que le darías a tu yo de hace 10 años." },
+        { id: "a30", scope: "all", text: "Elige entre: té, café, mate o jugo frío para hoy." },
+
+        // Micro-retos sin fuerza (all)
+        { id: "a31", scope: "all", text: "Gira suavemente la cabeza a la izquierda y luego a la derecha." },
+        { id: "a32", scope: "all", text: "Sube ambos hombros suavemente y suéltalos con un suspiro." },
+        { id: "a33", scope: "all", text: "Mueve los dedos del pie dentro del calzado sin apoyar peso extra." },
+        { id: "a34", scope: "all", text: "Parpadea lento 5 veces para descansar la vista." },
+        { id: "a35", scope: "all", text: "Alinea tu postura erguida sin forzar los brazos." },
+
+        // Interior (indoor)
+        { id: "a36", scope: "indoor", text: "¿Qué aroma predomina aquí adentro?" },
+        { id: "a37", scope: "indoor", text: "Busca un cuadro, foto, imán o adorno y cuéntanos su historia." },
+        { id: "a38", scope: "indoor", text: "¿Este sector se siente más cálido o más fresco que el patio?" },
+        { id: "a39", scope: "indoor", text: "Encuentra algo hecho de tela y di su textura aparente." },
+        { id: "a40", scope: "indoor", text: "Mira una ventana o salida: ¿qué se alcanza a ver afuera?" },
+        { id: "a41", scope: "indoor", text: "Adivina qué hora parece por la luz que entra aquí." },
+        { id: "a42", scope: "indoor", text: "Nombra un objeto útil de este lugar que uses poco." },
+        { id: "a43", scope: "indoor", text: "Describe la sombra más larga que veas en esta habitación." },
+        { id: "a44", scope: "indoor", text: "¿Qué cosa de aquí te gustaría ordenar algún día (sin tocarla hoy)?" },
+        { id: "a45", scope: "indoor", text: "Compara este espacio con el living: ¿en qué se parecen?" },
+
+        // Exterior / Patio (outdoor)
+        { id: "a46", scope: "outdoor", text: "Siente el aire: ¿hay brisa, está quieto o fresco?" },
+        { id: "a47", scope: "outdoor", text: "Mira hacia el cielo: ¿ves nubes, sol o cielo despejado?" },
+        { id: "a48", scope: "outdoor", text: "Busca algo verde (hoja, planta, musgo) y obsérvalo." },
+        { id: "a49", scope: "outdoor", text: "¿Ves algún pájaro, insecto o sombra en movimiento?" },
+        { id: "a50", scope: "outdoor", text: "Compara la luz del patio con la de adentro." },
+        { id: "a51", scope: "outdoor", text: "Elige el rincón más luminoso que veas desde aquí." },
+        { id: "a52", scope: "outdoor", text: "Elige el rincón con mejor sombra desde aquí." },
+        { id: "a53", scope: "outdoor", text: "Si pudieras poner una reposera aquí, ¿hacia dónde miraría?" },
+        { id: "a54", scope: "outdoor", text: "Escucha si se escucha la calle o solo la casa." },
+        { id: "a55", scope: "outdoor", text: "Observa cómo cambia el color de las paredes con la luz exterior." },
+
+        // Extra variedad (all)
+        { id: "a56", scope: "all", text: "Juega a 'veo-veo' mental con el acompañante." },
+        { id: "a57", scope: "all", text: "Di dos cosas que te gusten de este momento." },
+        { id: "a58", scope: "all", text: "Imagina que llega visita sorpresa: ¿qué le ofrecerías?" },
+        { id: "a59", scope: "all", text: "Completa la frase: 'Hoy este paseo me parece...'" },
+        { id: "a60", scope: "all", text: "Tómate 5 segundos para sonreír y mirar al acompañante." }
+      ]
+    };
+
+    const STORAGE_KEY = "paseo_casa_history_v1";
+
+    function loadHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { locations: [], activities: [] };
+      } catch {
+        return { locations: [], activities: [] };
+      }
+    }
+
+    function saveHistory(hist) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(hist));
+    }
+
+    function pickWithCooldown(pool, recentIds, cooldown) {
+      const blocked = new Set(recentIds.slice(-cooldown));
+      const candidates = pool.filter(item => !blocked.has(item.id));
+      const source = candidates.length > 0 ? candidates : pool;
+      const chosen = source[Math.floor(Math.random() * source.length)];
+
+      recentIds.push(chosen.id);
+      if (recentIds.length > 40) recentIds.shift();
+      return chosen;
+    }
+
+    let targetStops = 6;
+    let currentStop = 0;
+    let currentLocation = null;
+    let currentActivity = null;
+    let elapsedSeconds = 0;
+    let timerId = null;
+    const history = loadHistory();
+
+    const startScreen = document.getElementById("startScreen");
+    const walkScreen = document.getElementById("walkScreen");
+    const summaryScreen = document.getElementById("summaryScreen");
+    const timerDisplay = document.getElementById("timerDisplay");
+    const statusLabel = document.getElementById("statusLabel");
+
+    document.querySelectorAll("#countOptions .choice-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#countOptions .choice-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        targetStops = Number(btn.dataset.count);
+      });
+    });
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function startTimer() {
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        elapsedSeconds += 1;
+        timerDisplay.textContent = formatTime(elapsedSeconds);
+      }, 1000);
+    }
+
+    function renderStop() {
+      currentStop += 1;
+      currentLocation = pickWithCooldown(DATA.locations, history.locations, 5);
+
+      const scopedActivities = DATA.activities.filter(
+        a => a.scope === "all" || a.scope === currentLocation.area
+      );
+      currentActivity = pickWithCooldown(scopedActivities, history.activities, 14);
+      saveHistory(history);
+
+      const badge = document.getElementById("areaBadge");
+      badge.textContent = currentLocation.area === "outdoor" ? "Patio / Afuera" : "Interior";
+      badge.className = `badge ${currentLocation.area}`;
+
+      document.getElementById("progressLabel").textContent = `Parada ${currentStop} de ${targetStops}`;
+      document.getElementById("locationTitle").textContent = currentLocation.name;
+
+      const warnBox = document.getElementById("warningBox");
+      if (currentLocation.warning) {
+        warnBox.textContent = currentLocation.warning;
+        warnBox.classList.remove("hidden");
+      } else {
+        warnBox.classList.add("hidden");
+      }
+
+      document.getElementById("activityText").textContent = currentActivity.text;
+      document.getElementById("nextBtn").textContent =
+        currentStop >= targetStops ? "Finalizar paseo" : "Listo, siguiente parada";
+    }
+
+    document.getElementById("startBtn").addEventListener("click", () => {
+      currentStop = 0;
+      elapsedSeconds = 0;
+      timerDisplay.textContent = "00:00";
+      statusLabel.textContent = "En recorrido";
+
+      startScreen.classList.add("hidden");
+      summaryScreen.classList.add("hidden");
+      walkScreen.classList.remove("hidden");
+
+      startTimer();
+      renderStop();
+    });
+
+    document.getElementById("swapActivityBtn").addEventListener("click", () => {
+      if (!currentLocation) return;
+      const scopedActivities = DATA.activities.filter(
+        a => a.scope === "all" || a.scope === currentLocation.area
+      );
+      currentActivity = pickWithCooldown(scopedActivities, history.activities, 14);
+      saveHistory(history);
+      document.getElementById("activityText").textContent = currentActivity.text;
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      if (currentStop >= targetStops) {
+        finishWalk(true);
+      } else {
+        renderStop();
+      }
+    });
+
+    document.getElementById("finishEarlyBtn").addEventListener("click", () => finishWalk(false));
+
+    function finishWalk(completedGoal) {
+      clearInterval(timerId);
+      statusLabel.textContent = "Paseo terminado";
+
+      walkScreen.classList.add("hidden");
+      summaryScreen.classList.remove("hidden");
+
+      document.getElementById("finalStops").textContent = String(currentStop);
+      document.getElementById("finalTime").textContent = formatTime(elapsedSeconds);
+      document.getElementById("summaryMessage").textContent = completedGoal
+        ? "¡Cumplieron el recorrido de hoy sin apuro!"
+        : "Cerraron antes y estuvo igual de bien: lo importante es moverse.";
+    }
+
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      summaryScreen.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+      statusLabel.textContent = "Listo para salir";
+    });
+  </script>
+</body>
+</html>
